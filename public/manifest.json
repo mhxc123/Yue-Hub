@@ -1,0 +1,17 @@
+{
+  "name": "Yue Hub",
+  "short_name": "Yue Hub",
+  "description": "Yue Hub · 150 合 1 纯本地校园效率与经典小游戏一站式工具平台",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F9FA",
+  "theme_color": "#002B6B",
+  "icons": [
+    {
+      "src": "/yue-avatar.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
