@@ -5,6 +5,7 @@ import { TopBar } from './components/TopBar';
 import { Dashboard } from './components/Dashboard';
 import { MiniPlayerBar } from './components/MiniPlayerBar';
 import { CommandPalette } from './components/CommandPalette';
+import { LiquidFab } from './components/motion/LiquidFab';
 
 // Code-split all 150 modules via React.lazy for blazing-fast initial page load
 const MODULE_MAP: Record<string, React.LazyExoticComponent<React.ComponentType>> = {
@@ -165,6 +166,23 @@ const MODULE_MAP: Record<string, React.LazyExoticComponent<React.ComponentType>>
   'campus-gradmemo': lazy(() => import('./modules/campus/CampusGradMemo').then((m) => ({ default: m.CampusGradMemo }))),
 };
 
+const ModuleSkeleton: React.FC = () => (
+  <div className="max-w-5xl mx-auto space-y-5 animate-pulse py-4">
+    <div className="flex items-center gap-3">
+      <div className="w-11 h-11 rounded-2xl bg-zinc-200/80 dark:bg-zinc-800" />
+      <div className="space-y-2 flex-1 max-w-xs">
+        <div className="h-4 rounded-md bg-zinc-200/80 dark:bg-zinc-800 w-2/3" />
+        <div className="h-3 rounded-md bg-zinc-200/60 dark:bg-zinc-800/70 w-1/2" />
+      </div>
+    </div>
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="h-36 rounded-2xl bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-200/60 dark:border-zinc-800" />
+      <div className="h-36 rounded-2xl bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-200/60 dark:border-zinc-800 md:col-span-2" />
+    </div>
+    <div className="h-64 rounded-2xl bg-zinc-200/60 dark:bg-zinc-900 border border-zinc-200/60 dark:border-zinc-800" />
+  </div>
+);
+
 const MainShell: React.FC = () => {
   const { activeModule } = useApp();
   const LazyComp = activeModule === 'home' ? null : MODULE_MAP[activeModule];
@@ -176,20 +194,21 @@ const MainShell: React.FC = () => {
         <TopBar />
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
           {LazyComp ? (
-            <Suspense
-              fallback={
-                <div className="py-20 text-center text-sm text-zinc-400">正在加载模块...</div>
-              }
-            >
-              <LazyComp />
-            </Suspense>
+            <div key={activeModule} className="yue-page-enter">
+              <Suspense fallback={<ModuleSkeleton />}>
+                <LazyComp />
+              </Suspense>
+            </div>
           ) : (
-            <Dashboard />
+            <div key="home" className="yue-page-enter">
+              <Dashboard />
+            </div>
           )}
         </main>
       </div>
       <MiniPlayerBar />
       <CommandPalette />
+      <LiquidFab />
     </div>
   );
 };

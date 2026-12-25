@@ -25,6 +25,9 @@ interface AppContextValue {
   setActiveModule: (id: string) => void;
   favorites: string[];
   toggleFavorite: (id: string) => void;
+  recentModules: string[];
+  reducedMotion: boolean;
+  toggleReducedMotion: () => void;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   sfxEnabled: boolean;
@@ -59,6 +62,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [favorites, setFavorites] = useState<string[]>(() =>
     loadStorage('favorites', ['game-2048', 'tool-pdf', 'campus-gpa', 'campus-decision'])
   );
+  const [recentModules, setRecentModules] = useState<string[]>(() =>
+    loadStorage<string[]>('recent_modules', [])
+  );
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
+    const saved = loadStorage<boolean | null>('reducedMotion', null);
+    if (saved !== null) return saved;
+    return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => loadStorage('sfxEnabled', true));
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -86,6 +97,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     saveStorage('favorites', favorites);
   }, [favorites]);
+
+  useEffect(() => {
+    saveStorage('recent_modules', recentModules);
+  }, [recentModules]);
+
+  useEffect(() => {
+    saveStorage('reducedMotion', reducedMotion);
+    if (reducedMotion) {
+      document.documentElement.setAttribute('data-reduced-motion', 'true');
+    } else {
+      document.documentElement.removeAttribute('data-reduced-motion');
+    }
+  }, [reducedMotion]);
 
   useEffect(() => {
     saveStorage('sfxEnabled', sfxEnabled);
@@ -237,10 +261,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setActiveModule: (id) => {
           setActiveModule(id);
           setSidebarOpen(false);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          if (id !== 'home') {
+            setRecentModules((prev) => [id, ...prev.filter((x) => x !== id)].slice(0, 8));
+          }
+          window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
         },
         favorites,
         toggleFavorite,
+        recentModules,
+        reducedMotion,
+        toggleReducedMotion: () => setReducedMotion((r) => !r),
         searchQuery,
         setSearchQuery,
         sfxEnabled,

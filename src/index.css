@@ -52,6 +52,123 @@
   transform: rotateY(180deg);
 }
 
+/* Effect 05-B: Uniform-speed SVG perimeter border beam */
+@keyframes yue-beam-orbit {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Effect 08-C: Chromatic circular reveal view transition */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Smooth module & page enter transition */
+@keyframes yue-page-enter-kf {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.yue-page-enter {
+  animation: yue-page-enter-kf 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Aurora + Facet Glass Hero ambient layer */
+@keyframes yue-aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, -4%, 0) scale(1.06);
+  }
+}
+
+.yue-aurora-mesh {
+  background:
+    radial-gradient(62% 80% at 14% 18%, rgba(56, 189, 248, 0.16), transparent 65%),
+    radial-gradient(54% 72% at 62% 8%, rgba(139, 92, 246, 0.14), transparent 62%),
+    radial-gradient(50% 65% at 40% 92%, rgba(16, 185, 129, 0.11), transparent 60%);
+  animation: yue-aurora-drift 14s ease-in-out infinite;
+}
+
+.dark .yue-aurora-mesh {
+  background:
+    radial-gradient(62% 80% at 14% 18%, rgba(56, 189, 248, 0.22), transparent 65%),
+    radial-gradient(54% 72% at 62% 8%, rgba(139, 92, 246, 0.2), transparent 62%),
+    radial-gradient(50% 65% at 40% 92%, rgba(16, 185, 129, 0.14), transparent 60%);
+}
+
+/* Subtle faceted glass vertical refraction sheen */
+.yue-facet-glass {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.06) 0px,
+    rgba(255, 255, 255, 0.01) 18px,
+    rgba(255, 255, 255, 0.08) 36px,
+    transparent 38px
+  );
+  mix-blend-mode: overlay;
+}
+
+/* Zero-rerender CSS-variable mouse spotlight on Bento cards */
+.yue-spotlight-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.yue-spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    260px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(56, 189, 248, 0.11),
+    transparent 70%
+  );
+}
+
+.dark .yue-spotlight-card::before {
+  background: radial-gradient(
+    280px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(56, 189, 248, 0.16),
+    transparent 72%
+  );
+}
+
+.yue-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+/* Global reduced-motion / eco-mode override */
+html[data-reduced-motion="true"] .yue-aurora-mesh,
+html[data-reduced-motion="true"] .yue-page-enter,
+html[data-reduced-motion="true"] .yue-beam-rect {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yue-aurora-mesh,
+  .yue-page-enter {
+    animation: none !important;
+  }
+}
+
 /*
  * Light-mode cohesive normalization for inner module widgets:
  * Ensures clean white/warm-gray inputs, panels, and buttons when not in dark mode

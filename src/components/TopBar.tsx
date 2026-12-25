@@ -1,8 +1,10 @@
 import React from 'react';
-import { Menu, Moon, Search, Star, Sun, Volume2, VolumeX, ArrowLeft, Download, Upload } from 'lucide-react';
+import { Menu, Moon, Search, Sun, Volume2, VolumeX, ArrowLeft, Download, Upload, Sparkles, ZapOff } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { MODULES } from '../registry';
 import { exportAllData, importAllData } from '../utils/storage';
+import { JellyStarButton } from './motion/JellyStarButton';
+import { triggerChromaticThemeSwitch } from './motion/radialTheme';
 
 export const TopBar: React.FC = () => {
   const {
@@ -16,6 +18,8 @@ export const TopBar: React.FC = () => {
     setSearchQuery,
     sfxEnabled,
     toggleSfx,
+    reducedMotion,
+    toggleReducedMotion,
     setSidebarOpen,
   } = useApp();
 
@@ -61,19 +65,18 @@ export const TopBar: React.FC = () => {
                 {currentMod.shortDesc}
               </p>
             </div>
-            <button
-              onClick={() => toggleFavorite(currentMod.id)}
-              className={`ml-1 p-1.5 rounded-lg transition-colors cursor-pointer ${
+            <JellyStarButton
+              active={isFav}
+              onToggle={() => toggleFavorite(currentMod.id)}
+              className={`ml-1 p-1.5 rounded-lg transition-colors ${
                 isFav
                   ? 'text-amber-500 bg-amber-50 dark:bg-amber-500/10'
                   : darkMode
                   ? 'text-zinc-500 hover:text-amber-400 hover:bg-zinc-800'
                   : 'text-zinc-400 hover:text-amber-500 hover:bg-zinc-100'
               }`}
-              title={isFav ? '取消收藏' : '加入收藏'}
-            >
-              <Star className={`w-4 h-4 ${isFav ? 'fill-amber-500' : ''}`} />
-            </button>
+              title={isFav ? '取消收藏' : '按住蓄力收藏'}
+            />
           </div>
         ) : (
           <div className="relative w-full max-w-md sm:w-80">
@@ -149,6 +152,23 @@ export const TopBar: React.FC = () => {
         </label>
 
         <button
+          onClick={toggleReducedMotion}
+          className={`hidden sm:flex items-center gap-1.5 px-2.5 py-2 rounded-lg border text-xs transition-colors cursor-pointer ${
+            darkMode
+              ? 'border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300'
+              : 'border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600'
+          }`}
+          title={reducedMotion ? '当前为省电静默模式，点击开启动效' : '当前已开启全动效，点击切换省电模式'}
+        >
+          {reducedMotion ? (
+            <ZapOff className="w-3.5 h-3.5 text-zinc-400" />
+          ) : (
+            <Sparkles className="w-3.5 h-3.5 text-sky-500" />
+          )}
+          <span className="hidden xl:inline">{reducedMotion ? '省电' : '动效'}</span>
+        </button>
+
+        <button
           onClick={toggleSfx}
           className={`px-2.5 py-2 rounded-lg border text-xs flex items-center gap-1.5 transition-colors cursor-pointer ${
             darkMode
@@ -162,13 +182,13 @@ export const TopBar: React.FC = () => {
         </button>
 
         <button
-          onClick={toggleDarkMode}
+          onClick={(e) => triggerChromaticThemeSwitch(e, toggleDarkMode)}
           className={`p-2 rounded-lg border transition-colors cursor-pointer ${
             darkMode
               ? 'border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-amber-400'
               : 'border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600'
           }`}
-          title={darkMode ? '切换浅色外观' : '切换深色外观'}
+          title={darkMode ? '径向切换浅色外观' : '径向切换深色外观'}
         >
           {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>

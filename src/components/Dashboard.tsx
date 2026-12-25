@@ -1,12 +1,18 @@
 import React, { useState } from 'react';
-import { Star, ArrowUpRight, Shuffle, FileText, GraduationCap, Compass, Calendar, Clock } from 'lucide-react';
+import { ArrowUpRight, Shuffle, FileText, GraduationCap, Compass, Calendar, Clock, Zap, History, Star } from 'lucide-react';
 import { CATEGORY_META, MODULES } from '../registry';
 import { useApp } from '../context/AppContext';
 import { ModuleCategory } from '../types';
 import { loadStorage } from '../utils/storage';
+import { SvgBorderBeam, CyberLaserCard } from './motion/BorderBeam';
+import { DynamicIslandDock } from './motion/DynamicIslandDock';
+import { CoverflowDeck } from './motion/CoverflowDeck';
+import { ParticleMemoCard } from './motion/ParticleMemoCard';
+import { OrigamiFoldCard } from './motion/OrigamiFoldCard';
+import { JellyStarButton } from './motion/JellyStarButton';
 
 export const Dashboard: React.FC = () => {
-  const { darkMode, setActiveModule, favorites, toggleFavorite, searchQuery } = useApp();
+  const { darkMode, setActiveModule, favorites, toggleFavorite, recentModules, reducedMotion, searchQuery } = useApp();
   const [filterCat, setFilterCat] = useState<'all' | ModuleCategory>('all');
 
   const q = searchQuery.trim().toLowerCase();
@@ -34,42 +40,36 @@ export const Dashboard: React.FC = () => {
   const pomoStats = loadStorage<Record<string, number>>('pomo_stats', {});
   const todayFocusMins = pomoStats[todayKey] || 0;
 
+  const quickAccessIds = recentModules.length > 0 ? recentModules.slice(0, 6) : favorites.slice(0, 6);
+  const quickAccessMods = quickAccessIds
+    .map((id) => MODULES.find((m) => m.id === id))
+    .filter((m): m is (typeof MODULES)[number] => Boolean(m));
+
+  const handleCardSpotlight = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (reducedMotion) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--spot-x', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
+  };
+
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-14">
-      {/* Compact Today Status Strip */}
-      <div
-        className={`flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-xs ${
-          darkMode ? 'bg-zinc-900/60 border-zinc-800 text-zinc-300' : 'bg-white border-zinc-200/80 text-zinc-600'
-        }`}
-      >
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="flex items-center gap-1.5 font-medium">
-            <Calendar className="w-3.5 h-3.5 text-zinc-400" />
-            {dateLabel}
-          </span>
-          <button
-            onClick={() => setActiveModule('campus-pomodoro')}
-            className="flex items-center gap-1.5 hover:underline cursor-pointer"
-          >
-            <Clock className="w-3.5 h-3.5 text-rose-500" />
-            <span>今日专注：{todayFocusMins} 分钟</span>
-          </button>
-        </div>
-        <button
-          onClick={() => setActiveModule('campus-habits')}
-          className="text-emerald-600 dark:text-emerald-400 font-medium hover:underline cursor-pointer"
-        >
-          去今日习惯打卡 →
-        </button>
-      </div>
-      {/* Clean Editorial Header with restrained mascot banner */}
+    <div className="max-w-7xl mx-auto space-y-6 pb-20">
+      {/* Effect 03-B/C: Dynamic Island Multi-State & 24-Band HUD Dock */}
+      <DynamicIslandDock />
+
+      {/* Clean Editorial Hero with Aurora + Facet Glass layer & Effect 05-B Border Beam */}
       <section
-        className={`relative overflow-hidden min-h-[260px] rounded-2xl p-6 sm:p-8 border bg-paper-dots transition-colors ${
+        className={`relative overflow-hidden min-h-[268px] rounded-2xl p-6 sm:p-8 border bg-paper-dots transition-colors ${
           darkMode
-            ? 'bg-zinc-900/70 border-zinc-800 text-zinc-100'
+            ? 'bg-zinc-900/75 border-zinc-800 text-zinc-100'
             : 'bg-white border-zinc-200/90 text-zinc-900 shadow-[0_1px_3px_rgba(0,0,0,0.03)]'
         }`}
       >
+        {/* Ambient Aurora Mesh & Subtle Facet Glass Refraction */}
+        <div aria-hidden="true" className="yue-aurora-mesh pointer-events-none absolute inset-0" />
+        <div aria-hidden="true" className="yue-facet-glass pointer-events-none absolute inset-0 opacity-60 dark:opacity-45" />
+
+        {!reducedMotion && <SvgBorderBeam radius={16} durationSec={4.5} strokeWidth={1.8} />}
         {/* Right-side Mascot Visual (hidden on small screens, feathered into canvas) */}
         <div
           aria-hidden="true"
@@ -87,17 +87,45 @@ export const Dashboard: React.FC = () => {
           />
         </div>
 
-        {/* Left Content & Non-overlapping Stats */}
+        {/* Left Content & Integrated Today Status */}
         <div className="relative z-10 max-w-full md:max-w-[58%] lg:max-w-[56%] space-y-3.5">
-          <div
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border ${
-              darkMode
-                ? 'bg-zinc-800/80 border-zinc-700 text-zinc-300'
-                : 'bg-zinc-50 border-zinc-200 text-zinc-600'
-            }`}
-          >
-            <Compass className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>离线可用 · 纯本地运行 · 打开即用</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border backdrop-blur-xs ${
+                darkMode
+                  ? 'bg-zinc-800/80 border-zinc-700 text-zinc-300'
+                  : 'bg-white/80 border-zinc-200 text-zinc-600'
+              }`}
+            >
+              <Compass className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>离线可用 · 纯本地运行</span>
+            </div>
+            <div
+              className={`inline-flex items-center gap-2.5 px-2.5 py-1 rounded-md text-xs border backdrop-blur-xs ${
+                darkMode
+                  ? 'bg-zinc-900/70 border-zinc-800 text-zinc-300'
+                  : 'bg-white/80 border-zinc-200/80 text-zinc-600'
+              }`}
+            >
+              <span className="flex items-center gap-1 font-medium">
+                <Calendar className="w-3 h-3 text-zinc-400" />
+                {dateLabel}
+              </span>
+              <button
+                onClick={() => setActiveModule('campus-pomodoro')}
+                className="flex items-center gap-1 hover:underline cursor-pointer"
+                title="进入番茄钟专注"
+              >
+                <Clock className="w-3 h-3 text-rose-500" />
+                <span>专注 {todayFocusMins}m</span>
+              </button>
+              <button
+                onClick={() => setActiveModule('campus-habits')}
+                className="text-emerald-600 dark:text-emerald-400 font-medium hover:underline cursor-pointer"
+              >
+                打卡 →
+              </button>
+            </div>
           </div>
 
           <div className="flex items-center gap-3.5">
@@ -184,6 +212,99 @@ export const Dashboard: React.FC = () => {
         </div>
       </section>
 
+      {/* Effect 07-C: 3D Coverflow Showcase Deck */}
+      <CoverflowDeck />
+
+      {/* Interactive Motion Bento Row: 02-B Particle Dissolve + 04-C Origami 3D Fold + 05-C Cyber Laser Card */}
+      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+        <ParticleMemoCard darkMode={darkMode} />
+        <OrigamiFoldCard />
+        <CyberLaserCard darkMode={darkMode} reducedMotion={reducedMotion} className="md:col-span-2 xl:col-span-1">
+          <div
+            className={`rounded-2xl p-4 border flex flex-col justify-between gap-3.5 min-h-[212px] ${
+              darkMode ? 'bg-zinc-900/80 border-zinc-800' : 'bg-white/95 border-zinc-200/90'
+            }`}
+          >
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-cyan-500" />
+                激光火花 · 极速发射台
+              </span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-medium">
+                Canvas 60fps
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="text-sm font-bold">今天想先搞定什么？</div>
+              <p className={`text-xs leading-relaxed ${darkMode ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                双束激光沿圆角等速巡航并甩出微粒火花。点下方胶囊可一键进入高频学习或娱乐场景：
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              {[
+                { id: 'tool-md-notes', label: '📝 Markdown 笔记' },
+                { id: 'campus-vocab', label: '📖 英语背词' },
+                { id: 'tool-whiteboard', label: '🎨 自由白板' },
+                { id: 'game-tetris', label: '🧱 俄罗斯方块' },
+              ].map((quick) => (
+                <button
+                  key={quick.id}
+                  type="button"
+                  onClick={() => setActiveModule(quick.id)}
+                  className={`px-2.5 py-2 rounded-xl text-xs font-medium text-left border transition-colors cursor-pointer truncate ${
+                    darkMode
+                      ? 'bg-zinc-800/80 border-zinc-700 hover:bg-zinc-800 text-zinc-200'
+                      : 'bg-zinc-50 border-zinc-200/80 hover:bg-zinc-100 text-zinc-700'
+                  }`}
+                >
+                  {quick.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </CyberLaserCard>
+      </section>
+
+      {/* Quick Access Ribbon: Recent or Favorites */}
+      {!q && quickAccessMods.length > 0 && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-zinc-500 dark:text-zinc-400">
+              {recentModules.length > 0 ? (
+                <>
+                  <History className="w-3.5 h-3.5 text-sky-500" />
+                  <span>最近使用 · 一键直达</span>
+                </>
+              ) : (
+                <>
+                  <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                  <span>常用收藏 · 一键直达</span>
+                </>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+            {quickAccessMods.map((mod) => (
+              <button
+                key={mod.id}
+                type="button"
+                onClick={() => setActiveModule(mod.id)}
+                className={`shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
+                  darkMode
+                    ? 'bg-zinc-900/80 border-zinc-800 hover:border-zinc-600 text-zinc-200 hover:bg-zinc-800'
+                    : 'bg-white border-zinc-200/90 hover:border-zinc-300 text-zinc-700 hover:shadow-xs'
+                }`}
+              >
+                <span className="text-base leading-none">{mod.icon}</span>
+                <span>{mod.name}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Category Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
@@ -242,8 +363,9 @@ export const Dashboard: React.FC = () => {
             return (
               <div
                 key={mod.id}
+                onMouseMove={handleCardSpotlight}
                 onClick={() => setActiveModule(mod.id)}
-                className={`group relative rounded-2xl p-5 border transition-all duration-200 cursor-pointer ${
+                className={`yue-spotlight-card group relative rounded-2xl p-5 border transition-all duration-200 cursor-pointer ${
                   darkMode
                     ? 'bg-zinc-900/70 border-zinc-800 hover:border-zinc-600 hover:bg-zinc-900'
                     : 'bg-white border-zinc-200/90 hover:border-zinc-300 hover:shadow-[0_8px_24px_rgba(0,0,0,0.05)]'
@@ -265,20 +387,16 @@ export const Dashboard: React.FC = () => {
                         {mod.badge}
                       </span>
                     )}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleFavorite(mod.id);
-                      }}
-                      className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                    <JellyStarButton
+                      active={isFav}
+                      onToggle={() => toggleFavorite(mod.id)}
+                      className={`p-1.5 rounded-lg transition-colors ${
                         isFav
                           ? 'text-amber-500'
-                          : 'text-zinc-300 dark:text-zinc-600 opacity-0 group-hover:opacity-100 hover:text-amber-500'
+                          : 'text-zinc-300 dark:text-zinc-600 sm:opacity-0 sm:group-hover:opacity-100 hover:text-amber-500'
                       }`}
-                      title={isFav ? '取消收藏' : '加入收藏'}
-                    >
-                      <Star className={`w-4 h-4 ${isFav ? 'fill-amber-500' : ''}`} />
-                    </button>
+                      title={isFav ? '取消收藏' : '按住蓄力收藏'}
+                    />
                   </div>
                 </div>
 

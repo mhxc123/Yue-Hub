@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 export const MiniPlayerBar: React.FC = () => {
   const {
     darkMode,
+    activeModule,
     tracks,
     currentTrackId,
     isPlaying,
@@ -20,11 +21,12 @@ export const MiniPlayerBar: React.FC = () => {
 
   const track = tracks.find((t) => t.id === currentTrackId) || tracks[0];
 
-  if (!isPlaying && !isAnyAmbientActive) return null;
+  // On Home, DynamicIslandDock already handles audio/ambient controls cleanly
+  if (activeModule === 'home' || (!isPlaying && !isAnyAmbientActive)) return null;
 
   return (
     <div
-      className={`fixed bottom-4 right-4 z-40 flex items-center gap-3 px-4 py-2.5 rounded-2xl border shadow-lg backdrop-blur-xl transition-all max-w-[92vw] ${
+      className={`fixed bottom-5 right-20 sm:bottom-6 sm:right-24 z-40 flex items-center gap-3 px-3.5 py-2 rounded-2xl border shadow-lg backdrop-blur-xl transition-all max-w-[calc(100vw-6.5rem)] ${
         darkMode
           ? 'bg-zinc-900/95 border-zinc-800 text-zinc-100'
           : 'bg-white/95 border-zinc-200 text-zinc-900'

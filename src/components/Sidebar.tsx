@@ -1,13 +1,29 @@
-import React from 'react';
-import { Home, Star, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ChevronDown, Clock, Home, Search, Star, X } from 'lucide-react';
 import { CATEGORY_META, MODULES } from '../registry';
 import { useApp } from '../context/AppContext';
 import { ModuleCategory } from '../types';
 
 export const Sidebar: React.FC = () => {
-  const { activeModule, setActiveModule, darkMode, favorites, sidebarOpen, setSidebarOpen } = useApp();
+  const { activeModule, setActiveModule, darkMode, favorites, recentModules, sidebarOpen, setSidebarOpen } = useApp();
+  const [navFilter, setNavFilter] = useState('');
+  const [openCats, setOpenCats] = useState<Record<ModuleCategory, boolean>>({
+    games: false,
+    tools: false,
+    campus: false,
+  });
 
   const categories: ModuleCategory[] = ['games', 'tools', 'campus'];
+  const activeCat = useMemo(
+    () => MODULES.find((m) => m.id === activeModule)?.category ?? null,
+    [activeModule]
+  );
+
+  const toggleCat = (cat: ModuleCategory) => {
+    setOpenCats((prev) => ({ ...prev, [cat]: !prev[cat] }));
+  };
+
+  const q = navFilter.trim().toLowerCase();
 
   const navContent = (
     <div
@@ -45,7 +61,33 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* Navigation scroll area */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+        {/* Quick sidebar filter */}
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+          <input
+            type="text"
+            value={navFilter}
+            onChange={(e) => setNavFilter(e.target.value)}
+            placeholder="筛选侧栏 150 模块..."
+            className={`w-full pl-8 pr-7 py-1.5 rounded-lg text-xs outline-none border transition-colors ${
+              darkMode
+                ? 'bg-zinc-900 border-zinc-800 focus:border-zinc-600 text-zinc-200 placeholder:text-zinc-500'
+                : 'bg-zinc-50 border-zinc-200/80 focus:border-zinc-400 focus:bg-white text-zinc-800 placeholder:text-zinc-400'
+            }`}
+          />
+          {navFilter && (
+            <button
+              type="button"
+              onClick={() => setNavFilter('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer"
+              aria-label="清空筛选"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+
         {/* Home */}
         <div>
           <button
@@ -66,8 +108,43 @@ export const Sidebar: React.FC = () => {
           </button>
         </div>
 
+        {/* Recent Modules */}
+        {!q && recentModules.length > 0 && (
+          <div>
+            <div className="px-3 mb-1.5 flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-zinc-400">
+              <Clock className="w-3 h-3 text-sky-500" />
+              <span>最近使用</span>
+            </div>
+            <div className="space-y-0.5">
+              {recentModules.slice(0, 5).map((rid) => {
+                const mod = MODULES.find((m) => m.id === rid);
+                if (!mod) return null;
+                const active = activeModule === mod.id;
+                return (
+                  <button
+                    key={mod.id}
+                    onClick={() => setActiveModule(mod.id)}
+                    className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] transition-colors cursor-pointer ${
+                      active
+                        ? darkMode
+                          ? 'bg-zinc-800 text-white font-medium'
+                          : 'bg-zinc-100 text-zinc-950 font-semibold'
+                        : darkMode
+                        ? 'hover:bg-zinc-900 text-zinc-400 hover:text-zinc-200'
+                        : 'hover:bg-zinc-50 text-zinc-600 hover:text-zinc-900'
+                    }`}
+                  >
+                    <span className="text-sm leading-none">{mod.icon}</span>
+                    <span className="truncate">{mod.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Favorites */}
-        {favorites.length > 0 && (
+        {!q && favorites.length > 0 && (
           <div>
             <div className="px-3 mb-1.5 flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-zinc-400">
               <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
@@ -101,46 +178,71 @@ export const Sidebar: React.FC = () => {
           </div>
         )}
 
-        {/* Categories */}
-        {categories.map((cat) => {
-          const meta = CATEGORY_META[cat];
-          const items = MODULES.filter((m) => m.category === cat);
-          return (
-            <div key={cat}>
-              <div
-                className={`px-3 mb-1.5 flex items-center justify-between text-[11px] font-medium tracking-wide ${
-                  darkMode ? 'text-zinc-500' : 'text-zinc-400'
-                }`}
-              >
-                <span>{meta.label}</span>
-                <span>{items.length}</span>
-              </div>
-              <div className="space-y-0.5">
-                {items.map((mod) => {
-                  const active = activeModule === mod.id;
-                  return (
-                    <button
-                      key={mod.id}
-                      onClick={() => setActiveModule(mod.id)}
-                      className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] transition-colors cursor-pointer ${
-                        active
-                          ? darkMode
-                            ? 'bg-zinc-800 text-white font-medium'
-                            : 'bg-zinc-100 text-zinc-950 font-semibold'
-                          : darkMode
-                          ? 'hover:bg-zinc-900 text-zinc-400 hover:text-zinc-200'
-                          : 'hover:bg-zinc-50 text-zinc-600 hover:text-zinc-900'
+        {/* Collapsible Categories */}
+        <div className="space-y-1.5">
+          {categories.map((cat) => {
+            const meta = CATEGORY_META[cat];
+            const items = MODULES.filter(
+              (m) =>
+                m.category === cat &&
+                (!q ||
+                  m.name.toLowerCase().includes(q) ||
+                  m.shortDesc.toLowerCase().includes(q) ||
+                  m.tags.some((t) => t.toLowerCase().includes(q)))
+            );
+            if (q && items.length === 0) return null;
+            const isOpen = Boolean(q) || openCats[cat] || activeCat === cat;
+
+            return (
+              <div key={cat}>
+                <button
+                  type="button"
+                  onClick={() => toggleCat(cat)}
+                  className={`w-full px-3 py-1.5 rounded-lg flex items-center justify-between text-xs font-medium tracking-wide transition-colors cursor-pointer ${
+                    darkMode
+                      ? 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
+                      : 'text-zinc-500 hover:bg-zinc-100/80 hover:text-zinc-900'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                        isOpen ? 'rotate-0' : '-rotate-90'
                       }`}
-                    >
-                      <span className="text-sm leading-none">{mod.icon}</span>
-                      <span className="truncate">{mod.name}</span>
-                    </button>
-                  );
-                })}
+                    />
+                    <span>{meta.label}</span>
+                  </span>
+                  <span className="text-[11px] opacity-70 tabular-nums">{items.length}</span>
+                </button>
+                {isOpen && (
+                  <div className="mt-1 space-y-0.5 pl-1">
+                    {items.map((mod) => {
+                      const active = activeModule === mod.id;
+                      return (
+                        <button
+                          key={mod.id}
+                          onClick={() => setActiveModule(mod.id)}
+                          className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] transition-colors cursor-pointer ${
+                            active
+                              ? darkMode
+                                ? 'bg-zinc-800 text-white font-medium'
+                                : 'bg-zinc-100 text-zinc-950 font-semibold'
+                              : darkMode
+                              ? 'hover:bg-zinc-900 text-zinc-400 hover:text-zinc-200'
+                              : 'hover:bg-zinc-50 text-zinc-600 hover:text-zinc-900'
+                          }`}
+                        >
+                          <span className="text-sm leading-none">{mod.icon}</span>
+                          <span className="truncate">{mod.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </div>
   );
