@@ -167,19 +167,9 @@ const MODULE_MAP: Record<string, React.LazyExoticComponent<React.ComponentType>>
 };
 
 const ModuleSkeleton: React.FC = () => (
-  <div className="max-w-5xl mx-auto space-y-5 animate-pulse py-4">
-    <div className="flex items-center gap-3">
-      <div className="w-11 h-11 rounded-2xl bg-zinc-200/80 dark:bg-zinc-800" />
-      <div className="space-y-2 flex-1 max-w-xs">
-        <div className="h-4 rounded-md bg-zinc-200/80 dark:bg-zinc-800 w-2/3" />
-        <div className="h-3 rounded-md bg-zinc-200/60 dark:bg-zinc-800/70 w-1/2" />
-      </div>
-    </div>
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div className="h-36 rounded-2xl bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-200/60 dark:border-zinc-800" />
-      <div className="h-36 rounded-2xl bg-zinc-200/70 dark:bg-zinc-900 border border-zinc-200/60 dark:border-zinc-800 md:col-span-2" />
-    </div>
-    <div className="h-64 rounded-2xl bg-zinc-200/60 dark:bg-zinc-900 border border-zinc-200/60 dark:border-zinc-800" />
+  <div className="max-w-7xl mx-auto space-y-4 animate-pulse py-2">
+    <div className="h-7 rounded-lg bg-zinc-200/75 dark:bg-zinc-800/80 w-48" />
+    <div className="h-72 rounded-2xl bg-zinc-200/60 dark:bg-zinc-900/80" />
   </div>
 );
 

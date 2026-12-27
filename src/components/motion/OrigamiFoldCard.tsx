@@ -16,12 +16,23 @@ export const OrigamiFoldCard: React.FC = () => {
     const tick = (now: number) => {
       const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
+      let done = false;
       setProgress((prev) => {
-        if (Math.abs(target - prev) < 0.005) return target;
+        if (Math.abs(target - prev) < 0.005) {
+          done = true;
+          return target;
+        }
         const step = dt / 0.52;
-        return target > prev ? Math.min(target, prev + step) : Math.max(target, prev - step);
+        const next = target > prev ? Math.min(target, prev + step) : Math.max(target, prev - step);
+        if (Math.abs(target - next) < 0.005) {
+          done = true;
+          return target;
+        }
+        return next;
       });
-      rafId = requestAnimationFrame(tick);
+      if (!done) {
+        rafId = requestAnimationFrame(tick);
+      }
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
@@ -49,9 +60,9 @@ export const OrigamiFoldCard: React.FC = () => {
       <div className="flex items-center justify-between text-xs">
         <span className="font-semibold flex items-center gap-1.5">
           <Layers className="w-3.5 h-3.5 text-violet-500" />
-          3D 建筑折纸快捷清单
+          常用工具折页
         </span>
-        <span className="text-[11px] text-zinc-400">{open ? '点击折叠' : '点击 3D 展开'}</span>
+        <span className="text-[11px] text-zinc-400">{open ? '收起' : '展开'}</span>
       </div>
 
       <div style={{ perspective: '540px' }} className="w-full">
@@ -60,6 +71,7 @@ export const OrigamiFoldCard: React.FC = () => {
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
             className="w-full h-[52px] px-3.5 rounded-t-xl flex items-center justify-between text-left cursor-pointer border transition-colors"
             style={{
               borderRadius: progress < 0.08 ? '12px' : '12px 12px 0 0',
@@ -71,8 +83,8 @@ export const OrigamiFoldCard: React.FC = () => {
             }}
           >
             <div>
-              <div className="text-xs font-bold tracking-wide">ARCH // 折纸速达面板</div>
-              <div className="text-[10px] text-zinc-300/80">cos(θ) 零留白 · 镜面高光扫射</div>
+              <div className="text-xs font-bold tracking-wide">高频工具速达</div>
+              <div className="text-[10px] text-zinc-300/80">展开直达 PDF、绩点与番茄专注</div>
             </div>
             <ChevronDown
               className="w-4 h-4 text-sky-300 transition-transform duration-300"
@@ -85,10 +97,13 @@ export const OrigamiFoldCard: React.FC = () => {
             const dir = idx % 2 === 0 ? -1 : 1;
             const marginCollapse = -(panelH * (1 - cosA));
             return (
-              <div
+              <button
                 key={item.modId}
+                type="button"
+                tabIndex={open ? 0 : -1}
+                aria-hidden={!open}
                 onClick={() => open && setActiveModule(item.modId)}
-                className={`relative overflow-hidden border-x border-b px-3.5 flex items-center justify-between text-xs cursor-pointer transition-colors ${
+                className={`w-full text-left relative overflow-hidden border-x border-b px-3.5 flex items-center justify-between text-xs cursor-pointer transition-colors ${
                   idx === items.length - 1 ? 'rounded-b-xl' : ''
                 } ${
                   darkMode
@@ -105,9 +120,6 @@ export const OrigamiFoldCard: React.FC = () => {
                 }}
               >
                 <span className="truncate font-medium">{item.label}</span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 shrink-0">
-                  {item.tag}
-                </span>
                 {/* Dynamic Specular Light Sweep Overlay */}
                 <div
                   aria-hidden="true"
@@ -119,14 +131,14 @@ export const OrigamiFoldCard: React.FC = () => {
                         : `linear-gradient(0deg, rgba(167,139,250,${(0.28 * sinA).toFixed(3)}), rgba(0,0,0,${(0.38 * sinA).toFixed(3)}))`,
                   }}
                 />
-              </div>
+              </button>
             );
           })}
         </div>
       </div>
 
       <div className="text-[11px] text-zinc-400">
-        {open ? '点击任意折页条目可直接打开对应工具' : '展开后零留白联动，适配浅色/深色与手机竖屏'}
+        {open ? '选择任意条目立即打开' : '点击上方标题展开快捷工具'}
       </div>
     </div>
   );

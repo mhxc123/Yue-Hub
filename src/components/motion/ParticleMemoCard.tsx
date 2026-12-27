@@ -64,7 +64,7 @@ export const ParticleMemoCard: React.FC<ParticleMemoCardProps> = ({ darkMode }) 
     // Title
     sc.fillStyle = darkMode ? '#f4f4f5' : '#18181b';
     sc.font = 'bold 14px "PingFang SC", "Microsoft YaHei", sans-serif';
-    sc.fillText('粒子粉碎便签 · 3px 湍流版', 32, 36);
+    sc.fillText('每日减压便签', 32, 36);
 
     // Wrapped note text
     sc.fillStyle = darkMode ? '#a1a1aa' : '#52525b';
@@ -72,17 +72,8 @@ export const ParticleMemoCard: React.FC<ParticleMemoCardProps> = ({ darkMode }) 
     const text = PRESETS[noteIdx];
     const line1 = text.slice(0, 20);
     const line2 = text.slice(20);
-    sc.fillText(line1, 32, 64);
-    if (line2) sc.fillText(line2, 32, 84);
-
-    // Bottom tag
-    sc.fillStyle = darkMode ? 'rgba(56,189,248,0.16)' : '#eff6ff';
-    sc.beginPath();
-    sc.roundRect(32, 98, 122, 20, 6);
-    sc.fill();
-    sc.fillStyle = darkMode ? '#38bdf8' : '#2563eb';
-    sc.font = 'bold 10.5px sans-serif';
-    sc.fillText('点击下方按钮体验粉碎', 40, 112);
+    sc.fillText(line1, 32, 66);
+    if (line2) sc.fillText(line2, 32, 88);
 
     srcCanvasRef.current = src;
 
@@ -106,6 +97,15 @@ export const ParticleMemoCard: React.FC<ParticleMemoCardProps> = ({ darkMode }) 
       }
     }
     particlesRef.current = list;
+
+    // Paint static idle frame immediately without keeping rAF running
+    if (stateRef.current === 'idle' && canvasRef.current) {
+      const c = canvasRef.current.getContext('2d');
+      if (c) {
+        c.clearRect(0, 0, W, H);
+        c.drawImage(src, 0, 0);
+      }
+    }
   }, [darkMode, noteIdx]);
 
   useEffect(() => {
@@ -113,6 +113,16 @@ export const ParticleMemoCard: React.FC<ParticleMemoCardProps> = ({ darkMode }) 
     if (!canvas) return;
     const c = canvas.getContext('2d');
     if (!c) return;
+
+    if (status === 'idle') {
+      c.clearRect(0, 0, W, H);
+      if (srcCanvasRef.current) c.drawImage(srcCanvasRef.current, 0, 0);
+      return;
+    }
+    if (status === 'gone') {
+      c.clearRect(0, 0, W, H);
+      return;
+    }
 
     let rafId = 0;
     let last = performance.now();
@@ -123,52 +133,51 @@ export const ParticleMemoCard: React.FC<ParticleMemoCardProps> = ({ darkMode }) 
       c.clearRect(0, 0, W, H);
 
       const st = stateRef.current;
-      if (st === 'idle') {
-        if (srcCanvasRef.current) c.drawImage(srcCanvasRef.current, 0, 0);
-      } else {
-        if (st === 'dissolving') {
-          progressRef.current += dt * 1.65;
-          if (progressRef.current >= 1.56) {
-            progressRef.current = 1.56;
-            stateRef.current = 'gone';
-            setStatus('gone');
-          }
-        } else if (st === 'rewinding') {
-          progressRef.current -= dt * 1.65 * 1.35;
-          if (progressRef.current <= 0) {
-            progressRef.current = 0;
-            stateRef.current = 'idle';
-            setStatus('idle');
-          }
+      if (st === 'dissolving') {
+        progressRef.current += dt * 1.65;
+        if (progressRef.current >= 1.56) {
+          progressRef.current = 1.56;
+          stateRef.current = 'gone';
+          setStatus('gone');
+          return;
         }
-
-        const ps = particlesRef.current;
-        const prog = progressRef.current;
-        for (let i = 0; i < ps.length; i++) {
-          const p = ps[i];
-          const localT = Math.max(0, prog - p.delay);
-          if (localT <= 0) {
-            c.fillStyle = p.color;
-            c.fillRect(p.ox, p.oy, stride, stride);
-          } else if (localT < 1) {
-            const ease = localT * localT;
-            const px = p.ox + p.vx * ease + Math.sin(localT * 8 + p.seed) * 10 * localT;
-            const py = p.oy + p.vy * ease + Math.cos(localT * 6 + p.seed) * 5 * localT;
-            c.globalAlpha = 1 - localT;
-            c.fillStyle = p.color;
-            const sz = Math.max(1.2, stride * (1 - localT * 0.35));
-            c.fillRect(px, py, sz, sz);
-          }
+      } else if (st === 'rewinding') {
+        progressRef.current -= dt * 1.65 * 1.35;
+        if (progressRef.current <= 0) {
+          progressRef.current = 0;
+          stateRef.current = 'idle';
+          if (srcCanvasRef.current) c.drawImage(srcCanvasRef.current, 0, 0);
+          setStatus('idle');
+          return;
         }
-        c.globalAlpha = 1;
       }
+
+      const ps = particlesRef.current;
+      const prog = progressRef.current;
+      for (let i = 0; i < ps.length; i++) {
+        const p = ps[i];
+        const localT = Math.max(0, prog - p.delay);
+        if (localT <= 0) {
+          c.fillStyle = p.color;
+          c.fillRect(p.ox, p.oy, stride, stride);
+        } else if (localT < 1) {
+          const ease = localT * localT;
+          const px = p.ox + p.vx * ease + Math.sin(localT * 8 + p.seed) * 10 * localT;
+          const py = p.oy + p.vy * ease + Math.cos(localT * 6 + p.seed) * 5 * localT;
+          c.globalAlpha = 1 - localT;
+          c.fillStyle = p.color;
+          const sz = Math.max(1.2, stride * (1 - localT * 0.35));
+          c.fillRect(px, py, sz, sz);
+        }
+      }
+      c.globalAlpha = 1;
 
       rafId = requestAnimationFrame(loop);
     };
 
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, []);
+  }, [status]);
 
   const triggerDissolve = () => {
     stateRef.current = 'dissolving';
@@ -189,7 +198,7 @@ export const ParticleMemoCard: React.FC<ParticleMemoCardProps> = ({ darkMode }) 
       <div className="flex items-center justify-between text-xs">
         <span className="font-semibold flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-sky-500" />
-          烦恼粒子粉碎机
+          减压便签
         </span>
         <button
           type="button"
@@ -198,7 +207,7 @@ export const ParticleMemoCard: React.FC<ParticleMemoCardProps> = ({ darkMode }) 
           }}
           className="text-[11px] text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer"
         >
-          换一句 ↻
+          换一句
         </button>
       </div>
 
@@ -223,7 +232,7 @@ export const ParticleMemoCard: React.FC<ParticleMemoCardProps> = ({ darkMode }) 
           className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500 hover:bg-sky-600 disabled:opacity-40 text-white transition-colors cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          <span>1.35× 撤销聚回</span>
+          <span>撤销恢复</span>
         </button>
       </div>
     </div>

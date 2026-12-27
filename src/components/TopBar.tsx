@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Menu, Moon, Search, Sun, Volume2, VolumeX, ArrowLeft, Download, Upload, Sparkles, ZapOff } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { MODULES } from '../registry';
@@ -23,6 +23,7 @@ export const TopBar: React.FC = () => {
     setSidebarOpen,
   } = useApp();
 
+  const [importNotice, setImportNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const currentMod = MODULES.find((m) => m.id === activeModule);
   const isFav = currentMod ? favorites.includes(currentMod.id) : false;
 
@@ -75,7 +76,7 @@ export const TopBar: React.FC = () => {
                   ? 'text-zinc-500 hover:text-amber-400 hover:bg-zinc-800'
                   : 'text-zinc-400 hover:text-amber-500 hover:bg-zinc-100'
               }`}
-              title={isFav ? '取消收藏' : '按住蓄力收藏'}
+              title={isFav ? '取消收藏' : '加入收藏'}
             />
           </div>
         ) : (
@@ -97,6 +98,18 @@ export const TopBar: React.FC = () => {
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
+        {importNotice && (
+          <span
+            className={`text-xs px-2.5 py-1 rounded-lg border ${
+              importNotice.type === 'ok'
+                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                : 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+            }`}
+          >
+            {importNotice.text}
+          </span>
+        )}
+
         <button
           onClick={() => window.dispatchEvent(new Event('open-cmd-palette'))}
           className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
@@ -104,9 +117,9 @@ export const TopBar: React.FC = () => {
               ? 'border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400'
               : 'border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-500'
           }`}
-          title="快捷键 Ctrl+K 快速跳转任意功能"
+          title="快捷键 Ctrl+K 搜索工具"
         >
-          <span>速搜</span>
+          <span>搜索工具</span>
           <kbd className="px-1.5 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-800 text-[10px] font-mono">Ctrl K</kbd>
         </button>
 
@@ -120,7 +133,7 @@ export const TopBar: React.FC = () => {
           title="导出本地备份 (.json)"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>备份</span>
+          <span>导出备份</span>
         </button>
 
         <label
@@ -129,10 +142,10 @@ export const TopBar: React.FC = () => {
               ? 'border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300'
               : 'border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600'
           }`}
-          title="从 .json 备份文件恢复数据"
+          title="从 .json 备份文件导入数据"
         >
           <Upload className="w-3.5 h-3.5" />
-          <span>恢复</span>
+          <span>导入备份</span>
           <input
             type="file"
             accept=".json"
@@ -142,11 +155,15 @@ export const TopBar: React.FC = () => {
               if (f) {
                 importAllData(f)
                   .then((n) => {
-                    alert(`已成功恢复 ${n} 项本地数据，即将刷新页面生效！`);
-                    window.location.reload();
+                    setImportNotice({ type: 'ok', text: `已导入 ${n} 项数据，正在刷新...` });
+                    window.setTimeout(() => window.location.reload(), 1000);
                   })
-                  .catch(() => alert('备份文件格式有误'));
+                  .catch(() => {
+                    setImportNotice({ type: 'err', text: '备份文件格式有误' });
+                    window.setTimeout(() => setImportNotice(null), 3500);
+                  });
               }
+              e.target.value = '';
             }}
           />
         </label>
@@ -158,14 +175,14 @@ export const TopBar: React.FC = () => {
               ? 'border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300'
               : 'border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600'
           }`}
-          title={reducedMotion ? '当前为省电静默模式，点击开启动效' : '当前已开启全动效，点击切换省电模式'}
+          title={reducedMotion ? '开启动效' : '关闭动效'}
         >
           {reducedMotion ? (
             <ZapOff className="w-3.5 h-3.5 text-zinc-400" />
           ) : (
             <Sparkles className="w-3.5 h-3.5 text-sky-500" />
           )}
-          <span className="hidden xl:inline">{reducedMotion ? '省电' : '动效'}</span>
+          <span className="hidden xl:inline">{reducedMotion ? '开启动效' : '关闭动效'}</span>
         </button>
 
         <button
@@ -175,10 +192,10 @@ export const TopBar: React.FC = () => {
               ? 'border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300'
               : 'border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600'
           }`}
-          title={sfxEnabled ? '关闭交互音效' : '开启交互音效'}
+          title={sfxEnabled ? '关闭音效' : '开启音效'}
         >
           {sfxEnabled ? <Volume2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <VolumeX className="w-4 h-4 text-zinc-400" />}
-          <span className="hidden md:inline">{sfxEnabled ? '音效' : '静音'}</span>
+          <span className="hidden md:inline">{sfxEnabled ? '关闭音效' : '开启音效'}</span>
         </button>
 
         <button
@@ -188,7 +205,7 @@ export const TopBar: React.FC = () => {
               ? 'border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-amber-400'
               : 'border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600'
           }`}
-          title={darkMode ? '径向切换浅色外观' : '径向切换深色外观'}
+          title={darkMode ? '切换浅色模式' : '切换深色模式'}
         >
           {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>

@@ -1,38 +1,59 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, ArrowRight, X, Clock } from 'lucide-react';
+import { Search, ArrowRight, X } from 'lucide-react';
 import { CATEGORY_META, MODULES } from '../registry';
 import { useApp } from '../context/AppContext';
 
 export const CommandPalette: React.FC = () => {
-  const { darkMode, setActiveModule, recentModules } = useApp();
+  const { darkMode, setActiveModule, recentModules, setSidebarOpen } = useApp();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [selectedIdx, setSelectedIdx] = useState(0);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+
+  const openPalette = () => {
+    prevFocusRef.current = document.activeElement as HTMLElement | null;
+    setSidebarOpen(false);
+    setOpen(true);
+    setQ('');
+    setSelectedIdx(0);
+  };
+
+  const closePalette = () => {
+    setOpen(false);
+    window.requestAnimationFrame(() => prevFocusRef.current?.focus());
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setOpen((o) => !o);
-        setQ('');
-        setSelectedIdx(0);
+        setOpen((wasOpen) => {
+          if (wasOpen) {
+            window.requestAnimationFrame(() => prevFocusRef.current?.focus());
+            return false;
+          }
+          prevFocusRef.current = document.activeElement as HTMLElement | null;
+          setSidebarOpen(false);
+          setQ('');
+          setSelectedIdx(0);
+          return true;
+        });
       } else if (e.key === 'Escape') {
-        setOpen(false);
+        setOpen((wasOpen) => {
+          if (wasOpen) window.requestAnimationFrame(() => prevFocusRef.current?.focus());
+          return false;
+        });
       }
     };
-    const onCustom = () => {
-      setOpen(true);
-      setQ('');
-      setSelectedIdx(0);
-    };
+    const onCustom = () => openPalette();
     window.addEventListener('keydown', onKey);
     window.addEventListener('open-cmd-palette', onCustom);
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('open-cmd-palette', onCustom);
     };
-  }, []);
+  }, [setSidebarOpen]);
 
   const trimmed = q.trim().toLowerCase();
   const matches = useMemo(() => {
@@ -48,7 +69,7 @@ export const CommandPalette: React.FC = () => {
         m.name.toLowerCase().includes(trimmed) ||
         m.shortDesc.toLowerCase().includes(trimmed) ||
         m.tags.some((t) => t.toLowerCase().includes(trimmed))
-    ).slice(0, 12);
+    );
   }, [trimmed, recentModules]);
 
   useEffect(() => {
@@ -61,11 +82,9 @@ export const CommandPalette: React.FC = () => {
 
   if (!open) return null;
 
-  const recentSet = new Set(recentModules);
-
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4">
-      <div className="fixed inset-0 bg-black/45 backdrop-blur-xs" onClick={() => setOpen(false)} />
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4" role="dialog" aria-modal="true" aria-label="快速搜索工具">
+      <div className="fixed inset-0 bg-black/45 backdrop-blur-xs" onClick={closePalette} />
       <div
         className={`relative z-10 w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden ${
           darkMode ? 'bg-zinc-900/95 border-zinc-800 text-zinc-100' : 'bg-white/95 border-zinc-200 text-zinc-900'
@@ -78,6 +97,7 @@ export const CommandPalette: React.FC = () => {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
               if (e.key === 'ArrowDown') {
                 e.preventDefault();
                 setSelectedIdx((i) => (matches.length ? (i + 1) % matches.length : 0));
@@ -87,34 +107,34 @@ export const CommandPalette: React.FC = () => {
               } else if (e.key === 'Enter' && matches[selectedIdx]) {
                 e.preventDefault();
                 setActiveModule(matches[selectedIdx].id);
-                setOpen(false);
+                closePalette();
               }
             }}
-            placeholder="快速跳转到任意游戏或工具（支持 ↑↓ 方向键与回车）..."
+            placeholder="搜索游戏或工具..."
             className="flex-1 bg-transparent text-sm outline-none"
           />
-          <button onClick={() => setOpen(false)} className="p-1 rounded-lg hover:bg-zinc-200/50 dark:hover:bg-zinc-800 cursor-pointer">
+          <button type="button" onClick={closePalette} className="p-1 rounded-lg hover:bg-zinc-200/50 dark:hover:bg-zinc-800 cursor-pointer" aria-label="关闭搜索">
             <X className="w-4 h-4 text-zinc-400" />
           </button>
         </div>
 
-        <div className="max-h-80 overflow-y-auto p-2 space-y-1">
+        <div className="h-80 overflow-y-auto p-2 space-y-1">
           {matches.length === 0 ? (
-            <div className="py-8 text-center text-xs text-zinc-400">未找到匹配模块</div>
+            <div className="h-full flex items-center justify-center text-xs text-zinc-400">未找到匹配模块</div>
           ) : (
             matches.map((mod, idx) => {
               const isSelected = idx === selectedIdx;
-              const isRecent = !trimmed && recentSet.has(mod.id);
               return (
                 <button
                   key={mod.id}
+                  type="button"
                   ref={(el) => {
                     itemRefs.current[idx] = el;
                   }}
                   onMouseEnter={() => setSelectedIdx(idx)}
                   onClick={() => {
                     setActiveModule(mod.id);
-                    setOpen(false);
+                    closePalette();
                   }}
                   className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
                     isSelected
@@ -129,15 +149,7 @@ export const CommandPalette: React.FC = () => {
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="text-lg">{mod.icon}</span>
                     <div className="min-w-0">
-                      <div className="text-sm font-medium truncate flex items-center gap-1.5">
-                        <span>{mod.name}</span>
-                        {isRecent && (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-sky-500/12 text-sky-600 dark:text-sky-400 font-normal">
-                            <Clock className="w-2.5 h-2.5" />
-                            最近
-                          </span>
-                        )}
-                      </div>
+                      <div className="text-sm font-medium truncate">{mod.name}</div>
                       <div className="text-xs text-zinc-400 truncate">{mod.shortDesc}</div>
                     </div>
                   </div>
@@ -160,7 +172,7 @@ export const CommandPalette: React.FC = () => {
             darkMode ? 'border-zinc-800 text-zinc-500' : 'border-zinc-100 text-zinc-400'
           }`}
         >
-          <span>共 {MODULES.length} 个本地模块</span>
+          <span>{trimmed ? `匹配 ${matches.length} 项` : `共 ${MODULES.length} 个模块`}</span>
           <span className="flex items-center gap-2">
             <span>↑↓ 选择</span>
             <span>Enter 打开</span>

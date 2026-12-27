@@ -21,6 +21,7 @@ export const JellyStarButton: React.FC<JellyStarButtonProps> = ({
   const iconRef = useRef<HTMLSpanElement | null>(null);
   const pressingRef = useRef(false);
   const pressStartRef = useRef(0);
+  const handledByPointerRef = useRef(false);
   const animRef = useRef<{ start: number; peak1: number; peak2: number } | null>(null);
   const rafRef = useRef<number>(0);
 
@@ -115,6 +116,7 @@ export const JellyStarButton: React.FC<JellyStarButtonProps> = ({
       if (!pressingRef.current) return;
       e.stopPropagation();
       pressingRef.current = false;
+      handledByPointerRef.current = true;
       const held = Math.min(1, (performance.now() - pressStartRef.current) / 650);
       const mult = 0.65 + held * 1.1;
       animRef.current = {
@@ -149,9 +151,16 @@ export const JellyStarButton: React.FC<JellyStarButtonProps> = ({
     <button
       ref={btnRef}
       type="button"
-      onClick={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (handledByPointerRef.current) {
+          handledByPointerRef.current = false;
+          return;
+        }
+        onToggle();
+      }}
       className={`relative inline-flex items-center justify-center select-none cursor-pointer ${className}`}
-      title={title ?? (active ? '取消收藏' : '按住蓄力收藏')}
+      title={title ?? (active ? '取消收藏' : '加入收藏')}
       aria-label={title ?? (active ? '取消收藏' : '加入收藏')}
     >
       <span

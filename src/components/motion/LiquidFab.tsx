@@ -181,6 +181,9 @@ export const LiquidFab: React.FC = () => {
               }}
               type="button"
               onClick={act.onClick}
+              disabled={!open}
+              tabIndex={open ? 0 : -1}
+              aria-hidden={!open}
               title={act.label}
               className="absolute w-11 h-11 rounded-full flex items-center justify-center text-white cursor-pointer will-change-transform group"
               style={{ opacity: 0, pointerEvents: 'none' }}

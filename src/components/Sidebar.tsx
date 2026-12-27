@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Clock, Home, Search, Star, X } from 'lucide-react';
 import { CATEGORY_META, MODULES } from '../registry';
 import { useApp } from '../context/AppContext';
@@ -18,6 +18,12 @@ export const Sidebar: React.FC = () => {
     () => MODULES.find((m) => m.id === activeModule)?.category ?? null,
     [activeModule]
   );
+
+  useEffect(() => {
+    if (activeCat) {
+      setOpenCats((prev) => (prev[activeCat] ? prev : { ...prev, [activeCat]: true }));
+    }
+  }, [activeCat]);
 
   const toggleCat = (cat: ModuleCategory) => {
     setOpenCats((prev) => ({ ...prev, [cat]: !prev[cat] }));
@@ -44,12 +50,7 @@ export const Sidebar: React.FC = () => {
             alt="Yue Hub"
             className="w-9 h-9 rounded-xl object-cover border border-zinc-200 dark:border-zinc-700 shadow-xs transition-transform group-hover:scale-105 shrink-0"
           />
-          <div>
-            <div className="font-bold text-sm tracking-tight leading-tight">Yue Hub</div>
-            <div className={`text-[11px] ${darkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>
-              All-in-One Toolkit
-            </div>
-          </div>
+          <div className="font-bold text-sm tracking-tight leading-tight">Yue Hub</div>
         </button>
         <button
           onClick={() => setSidebarOpen(false)}
@@ -191,7 +192,7 @@ export const Sidebar: React.FC = () => {
                   m.tags.some((t) => t.toLowerCase().includes(q)))
             );
             if (q && items.length === 0) return null;
-            const isOpen = Boolean(q) || openCats[cat] || activeCat === cat;
+            const isOpen = Boolean(q) || openCats[cat];
 
             return (
               <div key={cat}>

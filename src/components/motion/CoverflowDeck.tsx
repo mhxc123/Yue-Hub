@@ -71,8 +71,7 @@ export const CoverflowDeck: React.FC = () => {
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-amber-500" />
-          <h3 className="text-sm font-bold">精选功能 · 3D 扇形展台</h3>
-          <span className="hidden sm:inline text-xs text-zinc-400">支持点击侧卡或左右滑动切换</span>
+          <h3 className="text-sm font-bold">精选功能展台</h3>
         </div>
         <div className="flex items-center gap-1.5">
           <button
