@@ -9,7 +9,8 @@ import { LiquidFab } from './components/motion/LiquidFab';
 
 // Code-split all 150 modules via React.lazy for blazing-fast initial page load
 const MODULE_MAP: Record<string, React.LazyExoticComponent<React.ComponentType>> = {
-  // 52 Classic Games
+  // 53 Classic Games
+  'game-garden-defense': lazy(() => import('./modules/games/GameGardenDefense').then((m) => ({ default: m.GameGardenDefense }))),
   'game-2048': lazy(() => import('./modules/games/Game2048').then((m) => ({ default: m.Game2048 }))),
   'game-snake': lazy(() => import('./modules/games/GameSnake').then((m) => ({ default: m.GameSnake }))),
   'game-minesweeper': lazy(() => import('./modules/games/GameMinesweeper').then((m) => ({ default: m.GameMinesweeper }))),

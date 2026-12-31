@@ -1,7 +1,17 @@
 import { ModuleItem } from './types';
 
 export const MODULES: ModuleItem[] = [
-  // ==================== 经典小游戏 (52) ====================
+  // ==================== 经典小游戏 (53) ====================
+  {
+    id: 'game-garden-defense',
+    name: '花园防线：重制版',
+    shortDesc: '152 株手绘植物与 40 种敌人，含经典五场景、融合杂交、自由沙盒与 Boss 连战塔',
+    category: 'games',
+    icon: '🌻',
+    gradient: 'bg-lime-50 border-lime-200/80 dark:bg-lime-500/10 dark:border-lime-500/20',
+    tags: ['塔防', '策略', '大作'],
+    badge: '精选',
+  },
   {
     id: 'game-2048',
     name: '2048 经典合成',
