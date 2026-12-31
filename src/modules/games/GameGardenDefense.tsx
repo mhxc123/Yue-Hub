@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2, ExternalLink, RotateCw, Globe, Monitor } from 'lucide-react';
 
-const PROD_GAME_URL = 'https://garden.172917.xyz/?v=61';
-const LOCAL_GAME_URL = 'http://localhost:8765/?v=61';
+const PROD_GAME_URL = 'https://garden.172917.xyz/?v=62';
+const LOCAL_GAME_URL = 'http://localhost:8765/?v=62';
 
 export const GameGardenDefense: React.FC = () => {
   const isLocalHost =
