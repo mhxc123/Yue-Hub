@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Maximize2, ExternalLink, RotateCw, Globe, Monitor } from 'lucide-react';
 
-const PROD_GAME_URL = 'https://mhxc123.github.io/pvz-remastered/?v=52';
+const PROD_GAME_URL = 'https://garden.172917.xyz/?v=52';
 const LOCAL_GAME_URL = 'http://localhost:8765/?v=52';
 
 export const GameGardenDefense: React.FC = () => {
