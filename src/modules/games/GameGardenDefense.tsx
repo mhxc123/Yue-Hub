@@ -1,8 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Maximize2, ExternalLink, RotateCw, Globe, Monitor } from 'lucide-react';
 
-const PROD_GAME_URL = 'https://mhxc123.github.io/pvz-remastered/?v=51';
-const LOCAL_GAME_URL = 'http://localhost:8765/?v=51';
+const PROD_GAME_URL = 'https://mhxc123.github.io/pvz-remastered/?v=52';
+const LOCAL_GAME_URL = 'http://localhost:8765/?v=52';
 
 export const GameGardenDefense: React.FC = () => {
   const isLocalHost =
@@ -15,6 +15,19 @@ export const GameGardenDefense: React.FC = () => {
   const stageRef = useRef<HTMLDivElement | null>(null);
 
   const activeUrl = useLocal ? LOCAL_GAME_URL : PROD_GAME_URL;
+
+  // 绝不让全屏黑幕卡死：收到游戏 DOMContentLoaded 消息或最多 2.5 秒后自动掀开遮罩
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.data && e.data.type === 'PVZ_READY') setLoaded(true);
+    };
+    window.addEventListener('message', onMsg);
+    const fallback = window.setTimeout(() => setLoaded(true), 2500);
+    return () => {
+      window.removeEventListener('message', onMsg);
+      window.clearTimeout(fallback);
+    };
+  }, [activeUrl, reloadKey]);
 
   const handleFullscreen = () => {
     const el = stageRef.current;
