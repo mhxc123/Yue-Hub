@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Maximize2, ExternalLink, RotateCw, Globe, Monitor } from 'lucide-react';
+import { Maximize2, Minimize2, ExternalLink, RotateCw, Globe, Monitor } from 'lucide-react';
 
-const PROD_GAME_URL = 'https://garden.172917.xyz/?v=52';
-const LOCAL_GAME_URL = 'http://localhost:8765/?v=52';
+const PROD_GAME_URL = 'https://garden.172917.xyz/?v=53';
+const LOCAL_GAME_URL = 'http://localhost:8765/?v=53';
 
 export const GameGardenDefense: React.FC = () => {
   const isLocalHost =
@@ -12,6 +12,7 @@ export const GameGardenDefense: React.FC = () => {
   const [useLocal, setUseLocal] = useState<boolean>(false);
   const [reloadKey, setReloadKey] = useState<number>(0);
   const [loaded, setLoaded] = useState<boolean>(false);
+  const [cssFullscreen, setCssFullscreen] = useState<boolean>(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
   const activeUrl = useLocal ? LOCAL_GAME_URL : PROD_GAME_URL;
@@ -32,9 +33,15 @@ export const GameGardenDefense: React.FC = () => {
   const handleFullscreen = () => {
     const el = stageRef.current;
     if (!el) return;
+    if (cssFullscreen) {
+      setCssFullscreen(false);
+      return;
+    }
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
-    } else {
+      return;
+    }
+    if (typeof el.requestFullscreen === 'function') {
       el.requestFullscreen()
         .then(() => {
           const ori = (screen as unknown as { orientation?: { lock?: (mode: string) => Promise<void> } }).orientation;
@@ -42,7 +49,12 @@ export const GameGardenDefense: React.FC = () => {
             ori.lock('landscape').catch(() => {});
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          // iPhone Safari 等不支持 div Fullscreen API 时自动降级为满屏覆盖模式
+          setCssFullscreen(true);
+        });
+    } else {
+      setCssFullscreen(true);
     }
   };
 
@@ -117,12 +129,27 @@ export const GameGardenDefense: React.FC = () => {
         </div>
       </div>
 
-      {/* 16:9 游戏独立沙箱舞台 */}
+      {/* 16:9 游戏独立沙箱舞台（iPhone 自动支持满屏覆盖全屏） */}
       <div
         ref={stageRef}
-        className="relative w-full overflow-hidden rounded-2xl border border-zinc-200/80 bg-[#0d180a] shadow-lg dark:border-zinc-800"
-        style={{ aspectRatio: '16 / 9' }}
+        className={
+          cssFullscreen
+            ? 'fixed inset-0 z-[9999] flex items-center justify-center bg-[#0d180a]'
+            : 'relative w-full overflow-hidden rounded-2xl border border-zinc-200/80 bg-[#0d180a] shadow-lg dark:border-zinc-800'
+        }
+        style={cssFullscreen ? { height: '100dvh', width: '100vw' } : { aspectRatio: '16 / 9' }}
       >
+        {cssFullscreen && (
+          <button
+            type="button"
+            onClick={() => setCssFullscreen(false)}
+            className="fixed right-3 top-3 z-[10000] inline-flex items-center gap-1 rounded-full bg-black/70 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur border border-white/20 shadow-lg"
+            style={{ top: 'max(12px, env(safe-area-inset-top))', right: 'max(12px, env(safe-area-inset-right))' }}
+          >
+            <Minimize2 className="h-3.5 w-3.5" />
+            退出全屏
+          </button>
+        )}
         {!loaded && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#0d180a] text-lime-200">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-lime-400 border-t-transparent" />
