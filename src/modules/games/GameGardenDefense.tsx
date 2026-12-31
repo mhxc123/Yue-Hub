@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { Maximize2, ExternalLink, RotateCw, Globe, Monitor } from 'lucide-react';
 
-const PROD_GAME_URL = 'https://mhxc123.github.io/pvz-remastered/?v=50';
-const LOCAL_GAME_URL = 'http://localhost:8765/?v=50';
+const PROD_GAME_URL = 'https://mhxc123.github.io/pvz-remastered/?v=51';
+const LOCAL_GAME_URL = 'http://localhost:8765/?v=51';
 
 export const GameGardenDefense: React.FC = () => {
   const isLocalHost =
@@ -22,7 +22,14 @@ export const GameGardenDefense: React.FC = () => {
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     } else {
-      el.requestFullscreen().catch(() => {});
+      el.requestFullscreen()
+        .then(() => {
+          const ori = (screen as unknown as { orientation?: { lock?: (mode: string) => Promise<void> } }).orientation;
+          if (ori && typeof ori.lock === 'function') {
+            ori.lock('landscape').catch(() => {});
+          }
+        })
+        .catch(() => {});
     }
   };
 
